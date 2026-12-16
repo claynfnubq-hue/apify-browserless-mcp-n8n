@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "ordiri-data-apis": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@apify/actors-mcp-server",
+        "--actors",
+        "ordiristudio/prediction-markets-odds-scraper,ordiristudio/ats-company-jobs-scraper,ordiristudio/shopify-woocommerce-store-enricher,ordiristudio/seek-jobs-salary-scraper,ordiristudio/substack-newsletters-scraper,ordiristudio/apple-app-store-scraper,ordiristudio/craigslist-search-scraper,ordiristudio/google-ads-transparency-scraper,ordiristudio/aliexpress-products-scraper,ordiristudio/remote-jobs-aggregator-scraper"
+      ],
+      "env": {
+        "APIFY_TOKEN": "YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}

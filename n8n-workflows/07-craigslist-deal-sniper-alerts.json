@@ -1,0 +1,54 @@
+{
+  "name": "ORDIRI: Craigslist Hourly Deal Sniper Alerts (SAPI v8)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 1 }]
+        }
+      },
+      "id": "schedule-cl",
+      "name": "Hourly Deal Scan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~craigslist-search-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"cities\": [\"sfbay\", \"losangeles\"],\n  \"queries\": [\"macbook pro\"],\n  \"category\": \"sss\",\n  \"minPrice\": 200,\n  \"maxPrice\": 1200,\n  \"hasImage\": true,\n  \"postedToday\": true,\n  \"maxListingsPerSearch\": 25,\n  \"includeFullDetails\": false,\n  \"proxyConfiguration\": { \"useApifyProxy\": true }\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-cl",
+      "name": "Scrape Craigslist Deals (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({\n  json: {\n    city: i.json.city,\n    title: i.json.title,\n    price: i.json.priceFormatted,\n    location: i.json.location,\n    postedAt: i.json.postedAt,\n    url: i.json.listingUrl\n  }\n}));"
+      },
+      "id": "format-deals",
+      "name": "Format Deal Alert Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Hourly Deal Scan": { "main": [[{ "node": "Scrape Craigslist Deals (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Scrape Craigslist Deals (ORDIRI)": { "main": [[{ "node": "Format Deal Alert Payload", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

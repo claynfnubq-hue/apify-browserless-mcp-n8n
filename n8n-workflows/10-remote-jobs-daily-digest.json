@@ -1,0 +1,54 @@
+{
+  "name": "ORDIRI: Daily Multi-Board Remote Jobs Digest (Himalayas + Remotive + RemoteOK + Arbeitnow)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "schedule-rem",
+      "name": "Daily Remote Jobs Scan",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~remote-jobs-aggregator-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"sources\": [\"himalayas\", \"remotive\", \"remoteok\", \"arbeitnow\"],\n  \"query\": \"engineer\",\n  \"remoteOnly\": true,\n  \"includeFullDescription\": false,\n  \"maxJobs\": 40\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-rem",
+      "name": "Aggregate Remote Jobs (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({\n  json: {\n    source: i.json.source,\n    company: i.json.companyName,\n    title: i.json.title,\n    locations: i.json.locations,\n    salary: i.json.salaryText || 'Not listed',\n    postedAt: i.json.postedAt,\n    applyUrl: i.json.applyUrl || i.json.jobUrl\n  }\n}));"
+      },
+      "id": "format-remote",
+      "name": "Format Deduplicated Remote Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily Remote Jobs Scan": { "main": [[{ "node": "Aggregate Remote Jobs (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Aggregate Remote Jobs (ORDIRI)": { "main": [[{ "node": "Format Deduplicated Remote Digest", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

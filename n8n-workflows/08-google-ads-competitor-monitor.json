@@ -1,0 +1,54 @@
+{
+  "name": "ORDIRI: Daily Competitor New Google & YouTube Ads Monitor (Delta Mode)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "schedule-gads",
+      "name": "Daily Competitor Ad Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~google-ads-transparency-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"targets\": [\"shopify.com\", \"hubspot.com\"],\n  \"region\": \"US\",\n  \"format\": \"ALL\",\n  \"maxAdsPerTarget\": 20,\n  \"includeDetails\": true,\n  \"extractAssets\": true,\n  \"onlyNewAds\": true,\n  \"proxyConfiguration\": { \"useApifyProxy\": true }\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-gads",
+      "name": "Fetch Newly Launched Google Ads (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({\n  json: {\n    advertiser: i.json.advertiserName,\n    domain: i.json.targetDomain,\n    format: i.json.format,\n    platforms: (i.json.platforms || []).join(', '),\n    youtubeUrls: (i.json.youtubeUrls || []).join(', '),\n    adTexts: (i.json.adTexts || []).slice(0, 3).join(' | '),\n    adUrl: i.json.adUrl\n  }\n}));"
+      },
+      "id": "format-ads",
+      "name": "Format New Competitor Ads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily Competitor Ad Check": { "main": [[{ "node": "Fetch Newly Launched Google Ads (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Fetch Newly Launched Google Ads (ORDIRI)": { "main": [[{ "node": "Format New Competitor Ads", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

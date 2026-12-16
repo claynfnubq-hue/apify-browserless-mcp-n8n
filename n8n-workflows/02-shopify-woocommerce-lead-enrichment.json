@@ -1,0 +1,50 @@
+{
+  "name": "ORDIRI: Shopify & WooCommerce Store Lead Enrichment Pipeline",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-1",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~shopify-woocommerce-store-enricher/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"domains\": [\"allbirds.com\", \"brooklinen.com\", \"gymshark.com\"],\n  \"includeCatalog\": true,\n  \"crawlContactPages\": true,\n  \"includeDns\": true,\n  \"skipDeadDomains\": true\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-ecom-1",
+      "name": "Enrich E-Commerce Stores (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.filter(i => i.json.primaryEmail).map(i => ({\n  json: {\n    domain: i.json.domain,\n    platform: i.json.platform,\n    leadScore: i.json.leadScore,\n    email: i.json.primaryEmail,\n    apps: (i.json.apps || []).join(', '),\n    isAdvertising: i.json.isActivelyAdvertising,\n    avgPrice: i.json.avgPrice,\n    mxProvider: i.json.mxProvider\n  }\n}));"
+      },
+      "id": "qualify-leads",
+      "name": "Format Qualified Store Leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Enrich E-Commerce Stores (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Enrich E-Commerce Stores (ORDIRI)": { "main": [[{ "node": "Format Qualified Store Leads", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

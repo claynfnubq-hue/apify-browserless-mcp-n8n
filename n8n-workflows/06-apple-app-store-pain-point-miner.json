@@ -1,0 +1,50 @@
+{
+  "name": "ORDIRI: Apple App Store 1-3 Star Competitor Pain-Point Miner",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-ios",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~apple-app-store-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"searchTerms\": [\"habit tracker\"],\n  \"countries\": [\"us\"],\n  \"maxAppsPerSource\": 5,\n  \"includeReviews\": true,\n  \"maxReviewsPerApp\": 20,\n  \"reviewSortBy\": \"mostRecent\",\n  \"minRating\": 1,\n  \"maxRating\": 3\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-ios",
+      "name": "Scrape App Store Low-Star Reviews (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.filter(i => i.json.recordType === 'review').map(i => ({\n  json: {\n    appName: i.json.appName,\n    stars: i.json.reviewRating,\n    title: i.json.reviewTitle,\n    complaint: i.json.reviewText,\n    version: i.json.appVersion,\n    updatedAt: i.json.updatedAt\n  }\n}));"
+      },
+      "id": "extract-complaints",
+      "name": "Extract Competitor Pain Points",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Scrape App Store Low-Star Reviews (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Scrape App Store Low-Star Reviews (ORDIRI)": { "main": [[{ "node": "Extract Competitor Pain Points", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

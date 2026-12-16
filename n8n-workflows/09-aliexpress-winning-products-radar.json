@@ -1,0 +1,54 @@
+{
+  "name": "ORDIRI: Weekly AliExpress High-GMV Choice Dropshipping Radar",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "weeksInterval": 1 }]
+        }
+      },
+      "id": "schedule-ali",
+      "name": "Weekly Product Research",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~aliexpress-products-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"queries\": [\"wireless earbuds\", \"portable espresso maker\"],\n  \"sortBy\": \"ORDERS\",\n  \"currency\": \"USD\",\n  \"shipToCountry\": \"US\",\n  \"minPrice\": 10,\n  \"maxPrice\": 60,\n  \"choiceOnly\": true,\n  \"skipSponsored\": true,\n  \"maxProductsPerQuery\": 25,\n  \"proxyConfiguration\": { \"useApifyProxy\": true }\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-ali",
+      "name": "Scrape AliExpress Best Sellers (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.sort((a, b) => (b.json.estimatedGrossRevenueUsd || 0) - (a.json.estimatedGrossRevenueUsd || 0)).map(i => ({\n  json: {\n    title: i.json.title,\n    salePrice: i.json.salePrice,\n    discountPercent: i.json.discountPercent,\n    exactOrdersCount: i.json.exactOrdersCount,\n    estGmvUsd: i.json.estimatedGrossRevenueUsd,\n    starRating: i.json.starRating,\n    isChoice: i.json.isChoice,\n    productUrl: i.json.productUrl\n  }\n}));"
+      },
+      "id": "rank-gmv",
+      "name": "Rank Winning Products by Est. GMV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Weekly Product Research": { "main": [[{ "node": "Scrape AliExpress Best Sellers (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Scrape AliExpress Best Sellers (ORDIRI)": { "main": [[{ "node": "Rank Winning Products by Est. GMV", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

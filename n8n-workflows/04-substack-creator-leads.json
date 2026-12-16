@@ -1,0 +1,50 @@
+{
+  "name": "ORDIRI: Substack Paid Newsletter Creator Leads Extractor",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-sub",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~substack-newsletters-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"categorySlugs\": [\"technology\", \"business\", \"finance\"],\n  \"ranking\": \"paid\",\n  \"maxPublicationsPerCategory\": 25,\n  \"includeRecentPosts\": false\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-sub",
+      "name": "Scrape Substack Leaderboards (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.filter(i => i.json.recordType === 'publication').map(i => ({\n  json: {\n    rank: i.json.rank,\n    category: i.json.categorySlug,\n    publication: i.json.publicationName,\n    author: i.json.authorName,\n    subscribers: i.json.subscriberTier,\n    paidTier: i.json.paidSubscriberTier,\n    supportEmail: i.json.supportEmail || '',\n    url: i.json.url\n  }\n}));"
+      },
+      "id": "format-creators",
+      "name": "Format Sponsor Outreach Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [[{ "node": "Scrape Substack Leaderboards (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Scrape Substack Leaderboards (ORDIRI)": { "main": [[{ "node": "Format Sponsor Outreach Sheet", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}

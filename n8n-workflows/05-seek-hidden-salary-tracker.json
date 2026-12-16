@@ -1,0 +1,54 @@
+{
+  "name": "ORDIRI: SEEK AU & NZ Daily Jobs with Hidden Employer Salary Bands",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 24 }]
+        }
+      },
+      "id": "schedule-seek",
+      "name": "Daily AU/NZ Jobs Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/ordiristudio~seek-jobs-salary-scraper/run-sync-get-dataset-items",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "token", "value": "={{ $env.APIFY_TOKEN }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"country\": \"AU\",\n  \"keywords\": \"software engineer\",\n  \"location\": \"Sydney NSW\",\n  \"maxJobs\": 20,\n  \"includeFullDescription\": true,\n  \"findHiddenSalary\": true,\n  \"proxyConfiguration\": { \"useApifyProxy\": true }\n}",
+        "options": { "timeout": 120000 }
+      },
+      "id": "apify-seek",
+      "name": "Scrape SEEK Jobs & Hidden Salaries (ORDIRI)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(i => ({\n  json: {\n    title: i.json.title,\n    company: i.json.companyName,\n    location: i.json.location,\n    listedSalary: i.json.salaryLabel || 'Hidden',\n    revealedBand: i.json.estimatedSalaryLabel || i.json.salaryLabel || 'N/A',\n    workArrangements: (i.json.workArrangements || []).join(', '),\n    url: i.json.jobUrl\n  }\n}));"
+      },
+      "id": "format-seek",
+      "name": "Format Salary Benchmark Feed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Daily AU/NZ Jobs Trigger": { "main": [[{ "node": "Scrape SEEK Jobs & Hidden Salaries (ORDIRI)", "type": "main", "index": 0 }]] },
+    "Scrape SEEK Jobs & Hidden Salaries (ORDIRI)": { "main": [[{ "node": "Format Salary Benchmark Feed", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" }
+}
